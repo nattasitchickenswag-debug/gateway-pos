@@ -27,10 +27,23 @@ const getEffectivePrice = (item, paymentMethod) => {
 /* ------------------ APP ------------------ */
 export default function App() {
   const [page, setPage] = useState(() => {
-    const storedPage = localStorage.getItem("currentPage");
-    if (storedPage) return storedPage;
+    // currentDay is the source of truth — if today's day is open, always go to sell
     const storedDay = localStorage.getItem("currentDay");
-    return storedDay ? "sell" : "open";
+    if (storedDay) {
+      try {
+        const data = JSON.parse(storedDay);
+        const today = new Date().toLocaleDateString("th-TH");
+        if (data && data.date === today) {
+          const storedPage = localStorage.getItem("currentPage");
+          // Allow sub-pages (today/report/close) only if day is open
+          if (storedPage === "today" || storedPage === "report" || storedPage === "close") {
+            return storedPage;
+          }
+          return "sell";
+        }
+      } catch (e) { /* ignore parse error */ }
+    }
+    return "open";
   });
 
   const [openCash, setOpenCash] = useState("");
@@ -79,14 +92,6 @@ export default function App() {
   // Close-day extra fields
   const [kaiTon, setKaiTon] = useState("");
   const [nongSaPok, setNongSaPok] = useState("");
-  // Load dayData from Local Storage when component mounts
-  useEffect(() => {
-    const storedDayData = localStorage.getItem("currentDay");
-    if (storedDayData) {
-      setDayData(JSON.parse(storedDayData));
-    }
-  }, []);
-  // Auto-redirect to sell page if day is already open
 
   /* ---------- Persist ---------- */
   useEffect(() => {
