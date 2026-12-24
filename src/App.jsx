@@ -25,6 +25,11 @@ const getEffectivePrice = (item, paymentMethod) => {
 };
 
 /* ------------------ APP ------------------ */
+// วันที่ยังไม่ได้ปิดและมีบิลอยู่ = ยังเปิดอยู่ แม้เลยเที่ยงคืนแล้ว
+// (เดิมดูแค่วันที่ตรงกับวันนี้ พอแอปเปิดใหม่หลังเที่ยงคืน บิลทั้งวันหายจากจอ และกด "เปิดวัน" แล้วถูกทับ)
+const todayTH = () => new Date().toLocaleDateString("th-TH");
+const isOpenDay = (d) => !!d && (d.date === todayTH() || (d.bills?.length > 0 && !d.closeTime));
+
 export default function App() {
   const [page, setPage] = useState(() => {
     // currentDay is the source of truth — if today's day is open, always go to sell
@@ -32,8 +37,8 @@ export default function App() {
     if (storedDay) {
       try {
         const data = JSON.parse(storedDay);
-        const today = new Date().toLocaleDateString("th-TH");
-        if (data && data.date === today) {
+        if (isOpenDay(data)) {
+          if (data.date !== todayTH()) return "close"; // เมื่อวานยังไม่ปิด → พาไปหน้าปิดวันก่อน
           const storedPage = localStorage.getItem("currentPage");
           // Allow sub-pages (today/report/close) only if day is open
           if (storedPage === "today" || storedPage === "report" || storedPage === "close") {
@@ -78,8 +83,7 @@ export default function App() {
     if (!stored) return null;
     const data = JSON.parse(stored);
     // Auto-redirect ถ้าวันนี้เปิดไปแล้ว
-    const today = new Date().toLocaleDateString("th-TH");
-    if (data && data.date === today) {
+    if (isOpenDay(data)) {
       return data;
     }
     return null;
@@ -150,14 +154,13 @@ export default function App() {
   useEffect(() => {
     const reloadIfStale = () => {
       if (document.visibilityState !== "visible") return;
-      const today = new Date().toLocaleDateString("th-TH");
       const raw = localStorage.getItem("currentDay");
       let stored = null;
       try {
         const parsed = raw ? JSON.parse(raw) : null;
-        if (parsed && parsed.date === today) stored = raw;
+        if (isOpenDay(parsed)) stored = raw;
       } catch { return; }
-      const mine = dayData && dayData.date === today ? JSON.stringify(dayData) : null;
+      const mine = isOpenDay(dayData) ? JSON.stringify(dayData) : null;
       if (stored !== mine) window.location.reload();
     };
     document.addEventListener("visibilitychange", reloadIfStale);
@@ -489,6 +492,9 @@ export default function App() {
     return (
       <>
         <div className="screen sell-page">
+          {dayData.date !== todayTH() && (
+            <div style={{ background: "#b91c1c", color: "#fff", padding: "10px", textAlign: "center", fontWeight: "bold" }}>⚠️ วันที่ {dayData.date} ยังไม่ได้ปิดวัน — กดปิดวันก่อนเริ่มขายวันใหม่</div>
+          )}
           <header className="sell-header">
             <div className="header-left">
               <b className="branch-name">{BRANCH_NAME}</b>
@@ -1059,6 +1065,9 @@ export default function App() {
       <>
         <div className="screen close-day">
           <div className="close-day-content">
+            {dayData.date !== todayTH() && (
+              <div style={{ background: "#b91c1c", color: "#fff", padding: "10px", textAlign: "center", fontWeight: "bold" }}>⚠️ วันที่ {dayData.date} ยังไม่ได้ปิดวัน — กดปิดวันก่อนเริ่มขายวันใหม่</div>
+            )}
             <h2>สรุปปิดวัน</h2>
             <div className="close-info">
               <div className="info-row">
