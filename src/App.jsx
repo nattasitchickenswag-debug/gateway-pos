@@ -146,6 +146,24 @@ export default function App() {
     localStorage.setItem("currentPage", page);
   }, [page]);
 
+  // กลับมาที่แท็บเก่า: ถ้าแท็บอื่นบันทึกบิล/ปิดวันไปแล้ว ให้โหลดใหม่ กันข้อมูลเก่าเขียนทับบิล
+  useEffect(() => {
+    const reloadIfStale = () => {
+      if (document.visibilityState !== "visible") return;
+      const today = new Date().toLocaleDateString("th-TH");
+      const raw = localStorage.getItem("currentDay");
+      let stored = null;
+      try {
+        const parsed = raw ? JSON.parse(raw) : null;
+        if (parsed && parsed.date === today) stored = raw;
+      } catch { return; }
+      const mine = dayData && dayData.date === today ? JSON.stringify(dayData) : null;
+      if (stored !== mine) window.location.reload();
+    };
+    document.addEventListener("visibilitychange", reloadIfStale);
+    return () => document.removeEventListener("visibilitychange", reloadIfStale);
+  }, [dayData]);
+
   /* ---------- Printing ---------- */
   const [printData, setPrintData] = useState(null);
   const [receiptPreview, setReceiptPreview] = useState(null);
@@ -155,7 +173,7 @@ export default function App() {
 
   const sendToPassPRNT = (htmlContent) => {
     const encodedHtml = encodeURIComponent(htmlContent);
-    const backUrl = encodeURIComponent(window.location.href);
+    const backUrl = encodeURIComponent(`${window.location.origin}/printed.html`);
     const url = `starpassprnt://v1/print/nopreview?html=${encodedHtml}&back=${backUrl}&size=3`;
     window.location.href = url;
   };

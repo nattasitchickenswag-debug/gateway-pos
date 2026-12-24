@@ -1,0 +1,24 @@
+<!doctype html>
+<html lang="th">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>mini-pos</title>
+    <style>
+      body { font-family: sans-serif; text-align: center; padding-top: 30vh; font-size: 22px; }
+      a { display: inline-block; margin-top: 20px; padding: 14px 28px; background: #2d7a3a; color: #fff; border-radius: 8px; text-decoration: none; }
+    </style>
+  </head>
+  <body>
+    <!-- PassPRNT เปิดหน้านี้ (แท็บใหม่) หลังพิมพ์เสร็จ: ปิดตัวเองเพื่อกลับไปแท็บ POS เดิม
+         ถ้า Safari ไม่ยอมให้ปิด จะเข้า POS ในแท็บนี้แทน (เหมือนพฤติกรรมเดิม) -->
+    พิมพ์เสร็จแล้ว<br />
+    <a href="/">กลับหน้าขาย</a>
+    <script>
+      window.close();
+      setTimeout(function () {
+        if (!window.closed) window.location.replace("/");
+      }, 700);
+    </script>
+  </body>
+</html>
